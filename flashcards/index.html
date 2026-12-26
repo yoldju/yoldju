@@ -180,15 +180,18 @@ const word=(t,s)=>`<p class="word${t.length>26?' long':''}"${lang(s)}>${txt(t,s)
 /* ---- oturum ---- */
 const kind=t=>/^(der|die|das)\s/i.test(t)?'n':/^[a-zäöüß]/.test(t)?'v':'x';
 const face=(c,s)=>s?c.b:c.f;
-function options(c,d){const D=deck(),q=norm(face(c,d)),bad=new Set(D.cards.filter(x=>norm(face(x,d))===q).map(x=>norm(face(x,1-d)))),out=[];
+/* Doğru yanıtın yeri: tur içinde dört seçeneğe eşit dağılır (fark en çok 1), üst üste en çok 2 kez aynı yere gelir */
+function places(n){const o=mix([0,1,2,3]),a=Array.from({length:n},(_,i)=>o[i%4]);let r;
+ for(let t=0;t<500;t++){r=mix(a);if(!r.some((x,i)=>i>1&&x===r[i-1]&&x===r[i-2]))break}return r}
+function options(c,d,at){const D=deck(),q=norm(face(c,d)),bad=new Set(D.cards.filter(x=>norm(face(x,d))===q).map(x=>norm(face(x,1-d)))),out=[];
  const k=kind(face(c,D.de)),pool=mix(D.cards);pool.sort((x,y)=>(kind(face(y,D.de))===k)-(kind(face(x,D.de))===k));
  for(const x of pool){const t=face(x,1-d),n=norm(t);if(!bad.has(n)){bad.add(n);out.push(t);if(out.length===3)break}}
- return mix([face(c,1-d),...out])}
+ const w=mix(out);w.splice(at%(w.length+1),0,face(c,1-d));return w}
 function begin(mode,only){
  let p=deck().cards;
  if(only)p=p.filter(c=>only.includes(c.i));
  else{if(opt.pool==='open')p=p.filter(c=>lv(c.i)<2);if(opt.pool==='hard')p=p.filter(c=>lv(c.i)<0);p=mix(p);if(+opt.n)p=p.slice(0,+opt.n)}
- const q=mix(p).map(c=>{const d=opt.side==='2'?Math.random()*2|0:+opt.side;return{...c,d,o:mode==='quiz'?options(c,d):null}});
+ const at=places(p.length),q=mix(p).map((c,i)=>{const d=opt.side==='2'?Math.random()*2|0:+opt.side;return{...c,d,o:mode==='quiz'?options(c,d,at[i]):null}});
  clearTimeout(timer);ses[mode]={q,pos:0,n:q.length,miss:[],hist:[],pick:null}}
 const up=(id,ok)=>setLv(id,ok?Math.min(3,Math.max(0,lv(id))+1):-1);
 
